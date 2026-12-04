@@ -2,11 +2,13 @@
 
 namespace Globals {
 	inline bool quitGame = false;
+
+	inline const char* artPath = "art/";
 	
 	enum scenes {
 		MainMenu,
 		Game
 	};
 
-	scenes currentScene = scenes::MainMenu;
+	inline scenes currentScene = scenes::MainMenu;
 }
