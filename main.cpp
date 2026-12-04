@@ -1,13 +1,16 @@
 #include <iostream>
 #include "raylib.h"
+#include "MainMenuScene.h"
+#include "GameScene.h"
+#include "Globals.h"
 
 // if this were not a demo we would get screen size correctly but I'm hardcoding for convenience
 #define DESIRED_WIDTH 2560
 #define DESIRED_HEIGHT 1440
 
-// to do: Scenes (main menu scene and basic game scene
-// assets (player sprite, gem sprite, 3 enemy sprites, map tiles)
-// 1. scene switching 2. input and moving around 3. enemy spawning with intensity ramp 4. weapons and shooting...
+// done: scene switching
+// to do: 1. load and draw sprites 2. input and player moving around 3. enemy spawning with intensity ramp 4. weapons and shooting
+// assets still needed: skeleton mage green fireball
 
 int main() {
 	InitWindow(320, 240, "Yeoman Survivors"); // 0, 0 doesn't work. create a working window first then resize it when it's known ready and valid
@@ -22,12 +25,25 @@ int main() {
 		//ToggleBorderlessWindowed();
 	}
 
-	while (!WindowShouldClose()) {
-		BeginDrawing();
-		ClearBackground(RAYWHITE);
-		DrawText("Congrats! You created your first window!", GetScreenWidth() / 2, GetScreenHeight() / 2, 20, BLACK);
-		EndDrawing();
+	MainMenuScene mainMenu = MainMenuScene();
+	GameScene gameScene = GameScene();
+
+	while (!Globals::quitGame) {
+		//BeginDrawing();
+		//ClearBackground(RAYWHITE);
+		//DrawText("Congrats! You created your first window!", GetScreenWidth() / 2, GetScreenHeight() / 2, 20, BLACK);
+		//EndDrawing();
+
+		if (Globals::currentScene == Globals::scenes::MainMenu) {
+			mainMenu.update();
+			mainMenu.draw();
+		}
+
+		if (Globals::currentScene == Globals::scenes::Game) {
+			gameScene.update();
+			gameScene.draw();
+		}
 	}
 
-	CloseWindow();
+		CloseWindow();
 }
