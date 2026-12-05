@@ -45,5 +45,5 @@ int main() {
 		}
 	}
 
-		CloseWindow();
+	CloseWindow();
 }

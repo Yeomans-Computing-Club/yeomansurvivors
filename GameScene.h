@@ -18,6 +18,8 @@ namespace Tiles {
 	Rectangle shrub = { 64, 16, 16, 16 };
 	Rectangle twig = { 80, 16, 16, 16 };
 	Rectangle bone = { 96, 16, 16, 16 };
+	// properties
+	int size = 16; // 16x16
 }
 
 class GameScene {
@@ -25,10 +27,9 @@ private:
 	Texture2D tiles;
 	std::string tilePath = (static_cast<std::string>(Globals::artPath) + "tiles.png");
 
+	Camera2D camera;
+
 	int tileSeed = 123456789;
-	static const int tileCount = 11;
-	std::array<Rectangle, tileCount> tileList = { Tiles::grass1, Tiles::grass2, Tiles::grass3, Tiles::grass4, Tiles::grassBlank, 
-		Tiles::pebbles, Tiles::flowers, Tiles::mushrooms, Tiles::shrub, Tiles::twig, Tiles::bone };
 
 	// determine what tile to draw at this coord based on seed
 	Rectangle tileAt(int i, int j) {
@@ -79,24 +80,55 @@ private:
 public:
 	GameScene() {
 		this->tiles = LoadTexture(this->tilePath.c_str());
+
+		// https://www.raylib.com/examples/core/loader.html?name=core_2d_camera
+		this->camera = { 0 };
+		this->camera.target = { 0, 0 };
+		this->camera.rotation = 0.0f;
+		this->camera.zoom = 1.0f;
 	};
 
 	void update() {
-		if (IsKeyPressed(KEY_ESCAPE)) {
+		if (IsKeyDown(KEY_ESCAPE)) {
 			Globals::currentScene = Globals::scenes::MainMenu;
 		}
+		if (IsKeyDown(KEY_W)) {
+			this->camera.offset.y += 10.0f;
+		}
+		if (IsKeyDown(KEY_A)) {
+			this->camera.offset.x += 10.0f;
+		}
+		if (IsKeyDown(KEY_S)) {
+			this->camera.offset.y -= 10.0f;
+		}
+		if (IsKeyDown(KEY_D)) {
+			this->camera.offset.x -= 10.0f;
+		}
+		this->camera.zoom = expf(logf(camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
 	};
 
 	void draw() {
 		BeginDrawing();
 		ClearBackground(BLACK);
 
-		// procedural tiles
-		for (int i = 0; i < GetScreenWidth() / 16; i++) {
-			for (int j = 0; j < GetScreenHeight() / 16; j++) {
-				DrawTextureRec(tiles, this->tileAt(i, j), {static_cast<float>(i * 16), static_cast<float>(j * 16)}, WHITE);
+		BeginMode2D(this->camera);
+
+		// determine screen space
+		Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, camera);
+		Vector2 bottomRight = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, camera);
+		float firstI = floor(topLeft.x / Tiles::size);
+		float lastI = floor(bottomRight.x / Tiles::size);
+		float firstJ = floor(topLeft.y / Tiles::size);
+		float lastJ = floor(bottomRight.y / Tiles::size);
+
+		// draw bg tiles procedurally
+		for (int i = firstI; i < lastI; i++) {
+			for (int j = firstJ; j < lastJ; j++) {
+				DrawTextureRec(tiles, this->tileAt(i, j), { static_cast<float>(i * Tiles::size), static_cast<float>(j * Tiles::size) }, WHITE);
 			}
 		}
+
+		EndMode2D();
 
 		// fps counter
 		DrawRectangle(2, 2, 88, 32, BLACK);

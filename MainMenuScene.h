@@ -60,10 +60,6 @@ public:
 		DrawText(this->startGame, this->middleX - (this->startGameWidth / 2), this->middleY - (this->screenHeight / 4 - 120), this->startGameSize, RAYWHITE);
 		DrawText(this->quitGame, this->middleX - (this->quitGameWidth / 2), this->middleY - (this->screenHeight / 4 - 180), this->quitGameSize, RAYWHITE);
 
-		// visualize the button bounds
-		//DrawRectangleRec(this->startBounds, BLUE);
-		//DrawRectangleRec(this->quitBounds, RED);
-
 		EndDrawing();
 	}
 };
