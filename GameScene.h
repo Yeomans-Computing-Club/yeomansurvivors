@@ -104,7 +104,7 @@ public:
 		if (IsKeyDown(KEY_D)) {
 			this->camera.offset.x -= 10.0f;
 		}
-		this->camera.zoom = expf(logf(camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
+		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
 	};
 
 	void draw() {
@@ -114,17 +114,21 @@ public:
 		BeginMode2D(this->camera);
 
 		// determine screen space
-		Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, camera);
-		Vector2 bottomRight = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, camera);
+		Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, this->camera);
+		Vector2 bottomRight = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, this->camera);
 		float firstI = floor(topLeft.x / Tiles::size);
 		float lastI = floor(bottomRight.x / Tiles::size);
 		float firstJ = floor(topLeft.y / Tiles::size);
 		float lastJ = floor(bottomRight.y / Tiles::size);
 
+		int tilesThisFrame = 0;
+
 		// draw bg tiles procedurally
-		for (int i = firstI; i < lastI; i++) {
-			for (int j = firstJ; j < lastJ; j++) {
-				DrawTextureRec(tiles, this->tileAt(i, j), { static_cast<float>(i * Tiles::size), static_cast<float>(j * Tiles::size) }, WHITE);
+		// +1 or -1 on bounds to draw 1 tile off edges
+		for (int i = firstI - 1; i < lastI + 1; i++) {
+			for (int j = firstJ - 1; j < lastJ + 1; j++) {
+				DrawTextureRec(this->tiles, this->tileAt(i, j), { static_cast<float>(i * Tiles::size), static_cast<float>(j * Tiles::size) }, WHITE);
+				tilesThisFrame++;
 			}
 		}
 
@@ -133,6 +137,16 @@ public:
 		// fps counter
 		DrawRectangle(2, 2, 88, 32, BLACK);
 		DrawFPS(8, 8);
+
+		// tiles on screen
+		DrawRectangle(2, 64, 120, 72, BLACK);
+		DrawText("tiles:", 8, 68, 16, WHITE);
+		DrawText(std::to_string(tilesThisFrame).c_str(), 8, 84, 16, WHITE);
+
+		// camera zoom lvl
+		DrawText("camera zoom:", 8, 100, 16, WHITE);
+		std::string cameraZoom = std::to_string(this->camera.zoom);
+		DrawText(cameraZoom.c_str(), 8, 116, 16, WHITE);
 
 		EndDrawing();
 	};
