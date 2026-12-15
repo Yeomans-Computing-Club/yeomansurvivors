@@ -15,7 +15,7 @@
 
 int main() {
 	InitWindow(320, 240, "Yeoman Survivors"); // 0, 0 doesn't work. create a working window first then resize it when it's known ready and valid
-	SetTargetFPS(60);
+	SetTargetFPS(0);
 
 	// OpenGL doesn't play nice with fullscreen and borderless is still just exclusive fullscreen so I cheat by making a window and putting it at 0,0
 	// although I don't know how to make it display over the taskbar.

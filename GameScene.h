@@ -31,6 +31,11 @@ private:
 
 	Shader groundShader;
 	std::string shaderPath = (static_cast<std::string>(Globals::shaderPath) + "ground.frag");
+	// shader uniforms
+	int groundShaderCameraZoom;
+	int groundShaderCameraTarget;
+	int groundShaderCameraOffset;
+	int groundShaderScreenHeight;
 
 	int screenWidth;
 	int screenHeight;
@@ -96,8 +101,14 @@ public:
 		this->camera.target = { 0, 0 };
 		this->camera.rotation = 0.0f;
 		this->camera.zoom = 1.0f;
+		this->camera.offset = { static_cast<float>(this->screenWidth / 2.0), static_cast<float>(this->screenHeight / 2.0) };
 
 		this->groundShader = LoadShader(0, this->shaderPath.c_str());
+		// shader uniforms
+		this->groundShaderCameraZoom = GetShaderLocation(this->groundShader, "cameraZoom"); // SHADER_UNIFORM_FLOAT
+		this->groundShaderCameraTarget = GetShaderLocation(this->groundShader, "cameraTarget"); // SHADER_UNIFORM_VEC2 is compatible with raylib Vector2 so should be able to pass a pointer to this->camera.target
+		this->groundShaderCameraOffset = GetShaderLocation(this->groundShader, "cameraOffset");
+		this->groundShaderScreenHeight = GetShaderLocation(this->groundShader, "screenHeight"); // SHADER_UNIFORM_INT
 	};
 
 	void update() {
@@ -105,18 +116,23 @@ public:
 			Globals::currentScene = Globals::scenes::MainMenu;
 		}
 		if (IsKeyDown(KEY_W)) {
-			this->camera.offset.y += 10.0f;
+			this->camera.target.y -= 1.0f;
 		}
 		if (IsKeyDown(KEY_A)) {
-			this->camera.offset.x += 10.0f;
+			this->camera.target.x -= 1.0f;
 		}
 		if (IsKeyDown(KEY_S)) {
-			this->camera.offset.y -= 10.0f;
+			this->camera.target.y += 1.0f;
 		}
 		if (IsKeyDown(KEY_D)) {
-			this->camera.offset.x -= 10.0f;
+			this->camera.target.x += 1.0f;
 		}
 		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
+		// we need to update the shader values from here.
+		SetShaderValue(this->groundShader, this->groundShaderCameraZoom, &this->camera.zoom, SHADER_UNIFORM_FLOAT);
+		SetShaderValue(this->groundShader, this->groundShaderCameraTarget, &this->camera.target, SHADER_UNIFORM_VEC2);
+		SetShaderValue(this->groundShader, this->groundShaderCameraOffset, &this->camera.offset, SHADER_UNIFORM_VEC2);
+		SetShaderValue(this->groundShader, this->groundShaderScreenHeight, &this->screenHeight, SHADER_UNIFORM_INT);
 	};
 
 	void draw() {
@@ -149,6 +165,8 @@ public:
 		//		tilesThisFrame++;
 		//	}
 		//}
+
+		DrawRectangle(0, 0, 128, 128, RED);
 
 		EndMode2D();
 
