@@ -1,8 +1,8 @@
 #pragma once
 #include "raylib.h"
 #include "Globals.h"
+#include "Player.h"
 #include <string>
-#include <array>
 
 class GameScene {
 private:
@@ -21,6 +21,8 @@ private:
 
 	int screenWidth;
 	int screenHeight;
+
+	Player player;
 
 public:
 	GameScene() {
@@ -43,25 +45,20 @@ public:
 		this->groundShaderCameraTarget = GetShaderLocation(this->groundShader, "cameraTarget"); // SHADER_UNIFORM_VEC2 is compatible with raylib Vector2 so should be able to pass a pointer to this->camera.target
 		this->groundShaderCameraOffset = GetShaderLocation(this->groundShader, "cameraOffset");
 		this->groundShaderScreenHeight = GetShaderLocation(this->groundShader, "screenHeight"); // SHADER_UNIFORM_INT
+
+		this->player = Player();
 	};
 
 	void update() {
 		if (IsKeyDown(KEY_ESCAPE)) {
 			Globals::currentScene = Globals::scenes::MainMenu;
 		}
-		if (IsKeyDown(KEY_W)) {
-			this->camera.target.y -= 1.0f;
-		}
-		if (IsKeyDown(KEY_A)) {
-			this->camera.target.x -= 1.0f;
-		}
-		if (IsKeyDown(KEY_S)) {
-			this->camera.target.y += 1.0f;
-		}
-		if (IsKeyDown(KEY_D)) {
-			this->camera.target.x += 1.0f;
-		}
+
+		this->player.update();
+
 		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
+		this->camera.target = this->player.position();
+
 		// we need to update the shader values from here.
 		SetShaderValue(this->groundShader, this->groundShaderCameraZoom, &this->camera.zoom, SHADER_UNIFORM_FLOAT);
 		SetShaderValue(this->groundShader, this->groundShaderCameraTarget, &this->camera.target, SHADER_UNIFORM_VEC2);
@@ -80,6 +77,8 @@ public:
 
 		BeginMode2D(this->camera);
 
+		this->player.draw();
+
 		EndMode2D();
 
 		// fps counter
@@ -90,6 +89,10 @@ public:
 		DrawText("camera zoom:", 8, 30, 16, WHITE);
 		std::string cameraZoom = std::to_string(this->camera.zoom);
 		DrawText(cameraZoom.c_str(), 8, 50, 16, WHITE);
+
+		if (this->camera.zoom <= 0.2) {
+			DrawText("(You)", (this->screenWidth / 2) - (MeasureText("(You)", 20) / 2), (this->screenHeight / 2) - 32, 20, RED);
+		}
 
 		EndDrawing();
 	};

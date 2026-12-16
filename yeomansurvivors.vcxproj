@@ -143,6 +143,7 @@
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="Globals.h" />
     <ClInclude Include="MainMenuScene.h" />
+    <ClInclude Include="Player.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

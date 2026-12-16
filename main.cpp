@@ -9,7 +9,8 @@
 #define DESIRED_HEIGHT 1440
 
 // done: scene switching
-// to do: 2. input and player moving around 3. enemy spawning with intensity ramp 4. weapons and shooting
+// to do: 3. enemy spawning with intensity ramp 4. weapons and shooting
+// 5. killing enemies, picking up XP gems and levelling up
 // assets still needed: skeleton mage green fireball
 
 int main() {
