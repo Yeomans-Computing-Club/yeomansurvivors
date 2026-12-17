@@ -2,7 +2,11 @@
 #include "raylib.h"
 #include "Globals.h"
 #include "Player.h"
+#include "Enemies.h"
 #include <string>
+#include <vector>
+#include <random>
+#include <numbers>
 
 class GameScene {
 private:
@@ -22,15 +26,63 @@ private:
 	int screenWidth;
 	int screenHeight;
 
+	float timeElapsed; // game clock
+
+	// player stuff
 	Player player;
+
+	// enemy stuff
+	std::mt19937 spawnRand;
+	// swordsman enemies
+	std::vector<EnemySwordsman> swordsmen;
+	Texture2D swordsmanSprite;
+	std::string swordsmanSpritePath = (static_cast<std::string>(Globals::artPath) + "baddie1.png");
+	static constexpr int maxSwordsmanCount = 70000; // 7000 swordsmen, 2000 wizards, 1000 heavies.
+	int swordsmanCount; // track real enemy count separately from vector capacity. use for "how many" and also "the current one" in loops
+	float swordsmanSpawnRate; // increase the spawn rate as the clock increases.
+	float swordsmanSpawnTimer;
+
+	void spawnSwordsman(float deltaTime, Vector2 playerPosition) {
+		this->swordsmanSpawnTimer += deltaTime;
+		while (this->swordsmanSpawnTimer >= this->swordsmanSpawnRate) {
+			if (this->swordsmanCount < this->maxSwordsmanCount) {
+				// make sure we have a fresh entity here and aren't reusing one.
+				this->swordsmen.at(this->swordsmanCount) = EnemySwordsman{};
+				// determine spawn coordinate. no i have no idea what any of this math is.
+				std::uniform_real_distribution<double> angleDistribution(0.0, 2.0 * std::numbers::pi);
+				double angle = angleDistribution(this->spawnRand);
+				float spawnDistance = ((std::sqrt(this->screenWidth * this->screenWidth + this->screenHeight * this->screenHeight) / 2) / this->camera.zoom) + 64; // add some padding to prevent popin
+				//std::uniform_real_distribution<float> spawnDistanceSpreadRandom(0.0, 100.0); // add some spread to humanize the positions a bit
+				//float spawnDistanceSpread = spawnDistanceSpreadRandom(this->spawnRand);
+
+				this->swordsmen.at(this->swordsmanCount).x = playerPosition.x + cos(angle) * spawnDistance;
+				this->swordsmen.at(this->swordsmanCount).y = playerPosition.y + sin(angle) * spawnDistance;
+
+				this->swordsmanCount++;
+				this->swordsmanSpawnTimer -= this->swordsmanSpawnRate;
+			} else {
+				this->swordsmanSpawnTimer = 0;
+				break;
+			}
+		}
+	}
+
+	void debugSpawnAllSwordsmen(Vector2 playerPosition) {
+		while (this->swordsmanCount < this->maxSwordsmanCount) {
+			this->swordsmen.at(this->swordsmanCount) = EnemySwordsman{};
+			std::uniform_real_distribution<double> angleDistribution(0.0, 2.0 * std::numbers::pi);
+			double angle = angleDistribution(this->spawnRand);
+			float spawnDistance = ((std::sqrt(this->screenWidth * this->screenWidth + this->screenHeight * this->screenHeight) / 2) / this->camera.zoom) + 64; // add some padding to prevent popin
+			this->swordsmen.at(this->swordsmanCount).x = playerPosition.x + cos(angle) * spawnDistance;
+			this->swordsmen.at(this->swordsmanCount).y = playerPosition.y + sin(angle) * spawnDistance;
+			this->swordsmanCount++;
+		}
+	}
 
 public:
 	GameScene() {
-
 		this->screenWidth = GetScreenWidth();
 		this->screenHeight = GetScreenHeight();
-
-		this->tiles = LoadTexture(this->tilePath.c_str());
 
 		// https://www.raylib.com/examples/core/loader.html?name=core_2d_camera
 		this->camera = { 0 };
@@ -39,6 +91,8 @@ public:
 		this->camera.zoom = 1.0f;
 		this->camera.offset = { static_cast<float>(this->screenWidth / 2.0), static_cast<float>(this->screenHeight / 2.0) };
 
+		// bg shader
+		this->tiles = LoadTexture(this->tilePath.c_str());
 		this->groundShader = LoadShader(0, this->shaderPath.c_str());
 		// shader uniforms
 		this->groundShaderCameraZoom = GetShaderLocation(this->groundShader, "cameraZoom"); // SHADER_UNIFORM_FLOAT
@@ -46,15 +100,41 @@ public:
 		this->groundShaderCameraOffset = GetShaderLocation(this->groundShader, "cameraOffset");
 		this->groundShaderScreenHeight = GetShaderLocation(this->groundShader, "screenHeight"); // SHADER_UNIFORM_INT
 
+		// clock
+		this->timeElapsed = 0;
+
+		// player stuff
 		this->player = Player();
+
+		// enemy stuff
+		this->spawnRand.seed(1649); // benchmark runs use a fixed seed so enemy spawns are consistent. For "real" gameplay use deltatime
+
+		// skeleton swordsmen
+		this->swordsmanSprite = LoadTexture(this->swordsmanSpritePath.c_str());
+		// we have to allocate all our dudes up front so there's no vector resizing happening during gameplay.
+		this->swordsmen.resize(this->maxSwordsmanCount);
+		this->swordsmanCount = 0;
+		this->swordsmanSpawnRate = 0.01f;
+		this->swordsmanSpawnTimer = 0.0;
+
+		// for performance test only
+		//this->debugSpawnAllSwordsmen(this->player.position());
 	};
 
 	void update() {
+
+		this->timeElapsed += GetFrameTime();
+
 		if (IsKeyDown(KEY_ESCAPE)) {
 			Globals::currentScene = Globals::scenes::MainMenu;
 		}
 
 		this->player.update();
+
+		this->spawnSwordsman(GetFrameTime(), this->player.position());
+		for (int i = 0; i < this->swordsmanCount; ++i) {
+			this->swordsmen[i].update(GetFrameTime(), this->player.position());
+		}
 
 		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
 		this->camera.target = this->player.position();
@@ -78,8 +158,20 @@ public:
 		BeginMode2D(this->camera);
 
 		this->player.draw();
+		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
+		for (int i = 0; i < this->swordsmanCount; ++i) {
+			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - 16, this->swordsmen[i].y - 16, WHITE);
+		}
 
 		EndMode2D();
+
+		// UI STUFF
+
+		// clock
+		std::string time = std::to_string(this->timeElapsed);
+		auto dot = time.find(".");
+		time = time.substr(0, dot + 3); // 2 places past the decimal
+		DrawText(time.c_str(), this->screenWidth / 2, 24, 64, WHITE);
 
 		// fps counter
 		DrawRectangle(2, 2, 110, 68, BLACK);
@@ -89,6 +181,9 @@ public:
 		DrawText("camera zoom:", 8, 30, 16, WHITE);
 		std::string cameraZoom = std::to_string(this->camera.zoom);
 		DrawText(cameraZoom.c_str(), 8, 50, 16, WHITE);
+
+		DrawText("swordsmen", 8, 236, 24, WHITE);
+		DrawText(std::to_string(this->swordsmanCount).c_str(), 8, 256, 24, WHITE);
 
 		if (this->camera.zoom <= 0.2) {
 			DrawText("(You)", (this->screenWidth / 2) - (MeasureText("(You)", 20) / 2), (this->screenHeight / 2) - 32, 20, RED);

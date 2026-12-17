@@ -140,6 +140,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Enemies.h" />
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="Globals.h" />
     <ClInclude Include="MainMenuScene.h" />

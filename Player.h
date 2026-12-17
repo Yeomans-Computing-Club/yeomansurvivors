@@ -48,18 +48,18 @@ public:
 		return Vector2{ this->x, this->y };
 	}
 
-	void update(float delta = GetFrameTime()) {
+	void update(float deltaTime = GetFrameTime()) {
 		if (IsKeyDown(KEY_W)) {
-			this->y -= this->moveSpeed * delta;
+			this->y -= this->moveSpeed * deltaTime;
 		}
 		if (IsKeyDown(KEY_A)) {
-			this->x -= this->moveSpeed * delta;
+			this->x -= this->moveSpeed * deltaTime;
 		}
 		if (IsKeyDown(KEY_S)) {
-			this->y += this->moveSpeed * delta;
+			this->y += this->moveSpeed * deltaTime;
 		}
 		if (IsKeyDown(KEY_D)) {
-			this->x += this->moveSpeed * delta;
+			this->x += this->moveSpeed * deltaTime;
 		}
 	}
 
