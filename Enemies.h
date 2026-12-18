@@ -1,6 +1,7 @@
 #pragma once
 #include "raylib.h"
 #include "Player.h"
+#include <cmath>
 
 struct EnemySwordsman {
 	float spriteOffset = 16; // 32 px sprite so offset it by 16
@@ -24,6 +25,9 @@ struct EnemySwordsman {
 		this->y += (dy / distance) * this->moveSpeed * deltaTime;
 
 		// check for damage/defeated
+		if (this->health < this->maxHealth) {
+			this->alive = false;
+		}
 	};
 };
 

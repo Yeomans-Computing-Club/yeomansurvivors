@@ -3,6 +3,7 @@
 #include "Globals.h"
 #include "Player.h"
 #include "Enemies.h"
+#include "Bullet.h"
 #include <string>
 #include <vector>
 #include <random>
@@ -33,6 +34,10 @@ private:
 
 	// player stuff
 	Player player;
+	Texture2D bulletSprite;
+	std::string bulletPath = (static_cast<std::string>(Globals::artPath) + "gem.png"); // reuse the xp gem for bullets
+	std::vector<Bullet> playerBullets;
+	static constexpr int playerMaxBulletCount = 500;
 
 	// enemy stuff
 	std::mt19937 spawnRand;
@@ -109,6 +114,8 @@ public:
 
 		// player stuff
 		this->player = Player();
+		this->bulletSprite = LoadTexture(this->bulletPath.c_str());
+		this->playerBullets.reserve(this->playerMaxBulletCount);
 
 		// enemy stuff
 		this->spawnRand.seed(1649); // benchmark runs use a fixed seed so enemy spawns are consistent. For "real" gameplay use deltatime
@@ -126,18 +133,50 @@ public:
 	};
 
 	void update() {
-
 		this->timeElapsed += GetFrameTime();
 
 		if (IsKeyDown(KEY_ESCAPE)) {
 			Globals::currentScene = Globals::scenes::MainMenu;
 		}
 
+		// player stuff
 		this->player.update();
+		// player requests firing
+		if (this->player.currentState() == PlayerState::SHOOTING) {
+			Vector2 direction = { 0.0f, 0.0f };
+			int closestCandidate = -1;
+			float closestDistance = std::numeric_limits<float>::infinity();
 
-		// the naive collision check.
+			for (int i = 0; i < this->swordsmanCount; ++i) {
+				float dx = this->swordsmen[i].x - this->player.position().x;
+				float dy = this->swordsmen[i].y - this->player.position().y;
+				float distance = dx * dx + dy * dy; // technically it's the square root but the result works anyway.
+				if (distance < closestDistance) {
+					closestCandidate = i;
+					closestDistance = distance;
+				}
+			}
+
+			// -1 means no enemies found. this probably wouldn't happen though.
+			if (closestCandidate != -1) {
+				direction.x = this->swordsmen[closestCandidate].x;
+				direction.y = this->swordsmen[closestCandidate].y;
+				Bullet b;
+				b.fire(this->player.position(), Vector2(direction.x, direction.y));
+				this->playerBullets.push_back(b);
+			}
+		}
+
+		for (int i = 0; i < this->playerBullets.size(); ++i) {
+			this->playerBullets[i].update(GetFrameTime());
+		}
+		// bullet removal pass
+		std::erase_if(this->playerBullets, [](const Bullet &b) { return !b.alive; });
+
+		// the naive collision check (player-to-enemy)
 		// we have to decide: is this performance good enough for the 60 FPS target and the target CPU, or do we have to switch to a spatial hashing algorithm?
 		// that might depend on projectile collision, so the next step is to get weapons working
+		// check player collide
 		for (int i = 0; i < this->swordsmanCount; ++i) {
 			float dx = this->swordsmen[i].x - this->player.position().x;
 			float dy = this->swordsmen[i].y - this->player.position().y;
@@ -148,11 +187,34 @@ public:
 			}
 		}
 
+		// the naive collision check (enemy-to-bullet)
+		for (int i = 0; i < this->swordsmanCount; ++i) {
+			for (int j = 0; j < this->playerBullets.size(); ++j) {
+				float dx = this->swordsmen[i].x - this->playerBullets[j].x;
+				float dy = this->swordsmen[i].y - this->playerBullets[j].y;
+				float radii = this->swordsmen[i].collisionRadius + this->playerBullets[j].collisionRadius;
+				if (dx * dx + dy * dy < radii * radii) {
+					// piercing bullets, so the bullet keeps going. we only update the enemy state.
+					this->swordsmen[i].health -= this->playerBullets[j].damage;
+				}
+			}
+		}
+
+		// spawning enemies
 		this->spawnSwordsman(GetFrameTime(), this->player.position());
+		// updating
 		for (int i = 0; i < this->swordsmanCount; ++i) {
 			this->swordsmen[i].update(GetFrameTime(), this->player.position());
 		}
+		// removal pass. go backwards
+		for (int i = this->swordsmanCount; i > -1; --i) {
+			if (!this->swordsmen[i].alive) {
+				this->swordsmen[i] = this->swordsmen[this->swordsmanCount - 1]; // copy the last live enemy to this slot
+				this->swordsmanCount--;
+			}
+		}
 
+		// camera updating.
 		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
 		this->camera.target = this->player.position();
 
@@ -176,6 +238,10 @@ public:
 
 		this->player.draw();
 		//DrawCircle(this->player.position().x, this->player.position().y, this->player.collRadius(), GREEN);
+		for (int i = 0; i < this->playerBullets.size(); ++i) {
+			DrawTexture(this->bulletSprite, this->playerBullets[i].x, this->playerBullets[i].y, DARKGRAY);
+		}
+
 		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
 		for (int i = 0; i < this->swordsmanCount; ++i) {
 			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
@@ -203,6 +269,12 @@ public:
 
 		DrawText("swordsmen", 8, 236, 24, WHITE);
 		DrawText(std::to_string(this->swordsmanCount).c_str(), 8, 256, 24, WHITE);
+
+		DrawText("player", 8, 300, 24, WHITE);
+		DrawText((this->player.currentStateStr()).c_str(), 8, 320, 24, WHITE);
+
+		DrawText("active bullets", 8, 360, 24, WHITE);
+		DrawText(std::to_string(this->playerBullets.size()).c_str(), 8, 380, 24, WHITE);
 
 		if (this->camera.zoom <= 0.2) {
 			DrawText("(You)", (this->screenWidth / 2) - (MeasureText("(You)", 20) / 2), (this->screenHeight / 2) - 32, 20, RED);

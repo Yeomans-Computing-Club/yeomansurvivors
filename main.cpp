@@ -9,10 +9,10 @@
 #define DESIRED_HEIGHT 1440
 
 // to do: 
-// - weapons and shooting
-// - killing enemies, picking up XP gems and levelling up
-// - we still need the enemy spawning rate to ramp up over time
-// - assets still needed: skeleton mage green fireball
+// - refactor the enemy vector in GameScene. it should use reserve() not resize() and use size() instead of a separate counter
+// - picking up XP gems and levelling up
+// we still need the enemy spawning rate to ramp up over time
+// assets still needed: skeleton mage green fireball
 
 int main() {
 	InitWindow(320, 240, "Yeoman Survivors"); // 0, 0 doesn't work. create a working window first then resize it when it's known ready and valid
