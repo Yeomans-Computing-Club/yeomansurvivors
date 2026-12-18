@@ -8,10 +8,11 @@
 #define DESIRED_WIDTH 2560
 #define DESIRED_HEIGHT 1440
 
-// done: scene switching
-// to do: 3. enemy spawning with intensity ramp 4. weapons and shooting
-// 5. killing enemies, picking up XP gems and levelling up
-// assets still needed: skeleton mage green fireball
+// to do: 
+// - weapons and shooting
+// - killing enemies, picking up XP gems and levelling up
+// - we still need the enemy spawning rate to ramp up over time
+// - assets still needed: skeleton mage green fireball
 
 int main() {
 	InitWindow(320, 240, "Yeoman Survivors"); // 0, 0 doesn't work. create a working window first then resize it when it's known ready and valid

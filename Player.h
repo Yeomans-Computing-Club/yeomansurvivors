@@ -30,7 +30,7 @@ public:
 
 		this->x = 0.0f;
 		this->y = 0.0f;
-		this->collisionRadius = 12.0f;
+		this->collisionRadius = 8.0f;
 		this->pickupRadius = 200.0f;
 		this->moveSpeed = 32.0f;
 		this->health = 1000;
@@ -44,8 +44,12 @@ public:
 
 	~Player() {};
 
-	Vector2 position() {
+	Vector2 position() const {
 		return Vector2{ this->x, this->y };
+	}
+
+	float collRadius() const {
+		return this->collisionRadius;
 	}
 
 	void update(float deltaTime = GetFrameTime()) {

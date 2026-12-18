@@ -28,6 +28,9 @@ private:
 
 	float timeElapsed; // game clock
 
+	// collision checks
+	double collisionCount;
+
 	// player stuff
 	Player player;
 
@@ -44,6 +47,7 @@ private:
 
 	void spawnSwordsman(float deltaTime, Vector2 playerPosition) {
 		this->swordsmanSpawnTimer += deltaTime;
+		// loop instead of if. with an if, it's only possible to spawn once per frame due to the timer reset.
 		while (this->swordsmanSpawnTimer >= this->swordsmanSpawnRate) {
 			if (this->swordsmanCount < this->maxSwordsmanCount) {
 				// make sure we have a fresh entity here and aren't reusing one.
@@ -117,7 +121,7 @@ public:
 		this->swordsmanSpawnRate = 0.01f;
 		this->swordsmanSpawnTimer = 0.0;
 
-		// for performance test only
+		// for performance testing
 		//this->debugSpawnAllSwordsmen(this->player.position());
 	};
 
@@ -130,6 +134,19 @@ public:
 		}
 
 		this->player.update();
+
+		// the naive collision check.
+		// we have to decide: is this performance good enough for the 60 FPS target and the target CPU, or do we have to switch to a spatial hashing algorithm?
+		// that might depend on projectile collision, so the next step is to get weapons working
+		for (int i = 0; i < this->swordsmanCount; ++i) {
+			float dx = this->swordsmen[i].x - this->player.position().x;
+			float dy = this->swordsmen[i].y - this->player.position().y;
+			float radii = this->swordsmen[i].collisionRadius + this->player.collRadius();
+			if (dx * dx + dy * dy < radii * radii) {
+				//std::cout << "collision detected: player/enemy" << std::endl;
+				this->collisionCount += 1;
+			}
+		}
 
 		this->spawnSwordsman(GetFrameTime(), this->player.position());
 		for (int i = 0; i < this->swordsmanCount; ++i) {
@@ -158,9 +175,11 @@ public:
 		BeginMode2D(this->camera);
 
 		this->player.draw();
+		//DrawCircle(this->player.position().x, this->player.position().y, this->player.collRadius(), GREEN);
 		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
 		for (int i = 0; i < this->swordsmanCount; ++i) {
-			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - 16, this->swordsmen[i].y - 16, WHITE);
+			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
+			//DrawCircle(this->swordsmen[i].x, this->swordsmen[i].y, this->swordsmen[i].collisionRadius, RED);
 		}
 
 		EndMode2D();
