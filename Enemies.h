@@ -3,6 +3,13 @@
 #include "Player.h"
 #include <cmath>
 
+enum class EnemyState {
+	Moving,
+	Shooting,
+	TakingDamage, // took a hit but is alive
+	Defeated, // took a hit and is now dead, but not removed yet
+};
+
 struct EnemySwordsman {
 	float spriteOffset = 16; // 32 px sprite so offset it by 16
 
@@ -12,21 +19,43 @@ struct EnemySwordsman {
 	int maxHealth = 1;
 	float moveSpeed = 16.0f;
 
+	float timeSinceDefeated = 0.0f;
+	float timeUntilShouldRemove = 0.07f; // put enemy in a dying animation but don't set alive false until after this duration
+	float defeatSpeed = 500.0f;
+	Vector2 defeatDirection = { 0.0, 0.0 }; // when in the DEFEATED state, push the enemy this way
 	bool alive = true;
 
-	void update(float deltaTime, Vector2 playerPosition) {
-		// move to player
-		float dx = playerPosition.x - this->x;
-		float dy = playerPosition.y - this->y;
-		float distance = std::sqrt(dx * dx + dy * dy);
-		//float dx = dx / distance;
-		//float dy = dy / distance;
-		this->x += (dx / distance) * this->moveSpeed * deltaTime;
-		this->y += (dy / distance) * this->moveSpeed * deltaTime;
+	EnemyState state = EnemyState::Moving;
 
-		// check for damage/defeated
-		if (this->health < this->maxHealth) {
-			this->alive = false;
+	// set the defeat direction to the direction of the bullet.
+	void setDefeatDirection(Vector2 direction) {
+		this->defeatDirection.x = direction.x;
+		this->defeatDirection.y = direction.y;
+	};
+
+	void update(float deltaTime, Vector2 playerPosition) {
+		if (this->state == EnemyState::Moving) {
+			// move to player
+			float dx = playerPosition.x - this->x;
+			float dy = playerPosition.y - this->y;
+			float distance = std::sqrt(dx * dx + dy * dy);
+			this->x += (dx / distance) * this->moveSpeed * deltaTime;
+			this->y += (dy / distance) * this->moveSpeed * deltaTime;
+		}
+
+		if (this->health < 0) {
+			this->state = EnemyState::Defeated;
+		}
+
+		if (this->state == EnemyState::Defeated) {
+			this->x += defeatDirection.x * this->defeatSpeed * deltaTime;
+			this->y += defeatDirection.y * this->defeatSpeed * deltaTime;
+
+			this->timeSinceDefeated += deltaTime;
+
+			if (this->timeSinceDefeated > this->timeUntilShouldRemove) {
+				this->alive = false; // mark for removal pass.
+			}
 		}
 	};
 };

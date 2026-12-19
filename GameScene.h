@@ -135,7 +135,7 @@ public:
 		// player stuff
 		this->player.update();
 		// player requests firing
-		if (this->player.currentState() == PlayerState::SHOOTING) {
+		if (this->player.currentState() == PlayerState::Shooting) {
 			Vector2 direction = { 0.0f, 0.0f };
 			int closestCandidate = -1;
 			float closestDistance = std::numeric_limits<float>::infinity();
@@ -175,8 +175,10 @@ public:
 			float dy = this->swordsmen[i].y - this->player.position().y;
 			float radii = this->swordsmen[i].collisionRadius + this->player.collRadius();
 			if (dx * dx + dy * dy < radii * radii) {
-				//std::cout << "collision detected: player/enemy" << std::endl;
-				this->player.damage(0);
+				// the enemy must be alive to deal damage
+				if (!(this->swordsmen[i].state == EnemyState::Defeated)) {
+					this->player.damage(0);
+				}
 			}
 		}
 
@@ -189,6 +191,7 @@ public:
 				if (dx * dx + dy * dy < radii * radii) {
 					// piercing bullets, so the bullet keeps going. we only update the enemy state.
 					this->swordsmen[i].health -= this->playerBullets[j].damage;
+					this->swordsmen[i].setDefeatDirection(this->playerBullets[j].direction);
 				}
 			}
 		}
@@ -240,7 +243,11 @@ public:
 
 		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
 		for (int i = 0; i < this->swordsmen.size(); ++i) {
-			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
+			if (this->swordsmen[i].state == EnemyState::Defeated) {
+				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, RED);
+			} else {
+				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
+			}
 			//DrawCircle(this->swordsmen[i].x, this->swordsmen[i].y, this->swordsmen[i].collisionRadius, RED);
 		}
 

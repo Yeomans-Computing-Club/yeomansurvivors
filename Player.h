@@ -4,11 +4,11 @@
 #include <string>
 
 // we don't have a state for moving + shooting or taking damage + shooting simultaneously
-typedef enum PlayerState {
-	STANDING_STILL,
-	MOVING,
-	SHOOTING,
-	TAKING_DAMAGE
+enum class PlayerState {
+	StandingStill,
+	Moving,
+	Shooting,
+	TakingDamage
 };
 
 class Player {
@@ -72,13 +72,13 @@ public:
 
 	std::string currentStateStr() const {
 		switch (this->state) {
-		case PlayerState::STANDING_STILL:
+		case PlayerState::StandingStill:
 			return "standing";
-		case PlayerState::MOVING:
+		case PlayerState::Moving:
 			return "moving";
-		case PlayerState::SHOOTING:
+		case PlayerState::Shooting:
 			return "shooting";
-		case PlayerState::TAKING_DAMAGE:
+		case PlayerState::TakingDamage:
 			return "taking damage";
 		default:
 			return "something went wrong";
@@ -104,15 +104,15 @@ public:
 		}
 
 		if (IsKeyDown(KEY_W) || IsKeyDown(KEY_A) || IsKeyDown(KEY_S) || IsKeyDown(KEY_D)) {
-			this->state = PlayerState::MOVING;
+			this->state = PlayerState::Moving;
 		} else {
-			this->state = PlayerState::STANDING_STILL;
+			this->state = PlayerState::StandingStill;
 		}
 
 		this->weaponCooldown += deltaTime;
 		if (this->weaponCooldown > this->weaponFireRate) {
 			// request bullet spawn
-			this->state = PlayerState::SHOOTING;
+			this->state = PlayerState::Shooting;
 			// reset
 			this->weaponCooldown = 0.0f;
 		}
