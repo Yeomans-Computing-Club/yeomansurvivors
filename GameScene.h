@@ -29,9 +29,6 @@ private:
 
 	float timeElapsed; // game clock
 
-	// collision checks
-	double collisionCount;
-
 	// player stuff
 	Player player;
 	Texture2D bulletSprite;
@@ -45,8 +42,7 @@ private:
 	std::vector<EnemySwordsman> swordsmen;
 	Texture2D swordsmanSprite;
 	std::string swordsmanSpritePath = (static_cast<std::string>(Globals::artPath) + "baddie1.png");
-	static constexpr int maxSwordsmanCount = 70000; // 7000 swordsmen, 2000 wizards, 1000 heavies.
-	int swordsmanCount; // track real enemy count separately from vector capacity. use for "how many" and also "the current one" in loops
+	static constexpr int maxSwordsmanCount = 70000;
 	float swordsmanSpawnRate; // increase the spawn rate as the clock increases.
 	float swordsmanSpawnTimer;
 
@@ -54,9 +50,9 @@ private:
 		this->swordsmanSpawnTimer += deltaTime;
 		// loop instead of if. with an if, it's only possible to spawn once per frame due to the timer reset.
 		while (this->swordsmanSpawnTimer >= this->swordsmanSpawnRate) {
-			if (this->swordsmanCount < this->maxSwordsmanCount) {
+			if (this->swordsmen.size() < this->maxSwordsmanCount) {
 				// make sure we have a fresh entity here and aren't reusing one.
-				this->swordsmen.at(this->swordsmanCount) = EnemySwordsman{};
+				this->swordsmen.push_back(EnemySwordsman{});
 				// determine spawn coordinate. no i have no idea what any of this math is.
 				std::uniform_real_distribution<double> angleDistribution(0.0, 2.0 * std::numbers::pi);
 				double angle = angleDistribution(this->spawnRand);
@@ -64,10 +60,9 @@ private:
 				//std::uniform_real_distribution<float> spawnDistanceSpreadRandom(0.0, 100.0); // add some spread to humanize the positions a bit
 				//float spawnDistanceSpread = spawnDistanceSpreadRandom(this->spawnRand);
 
-				this->swordsmen.at(this->swordsmanCount).x = playerPosition.x + cos(angle) * spawnDistance;
-				this->swordsmen.at(this->swordsmanCount).y = playerPosition.y + sin(angle) * spawnDistance;
+				this->swordsmen.back().x = playerPosition.x + cos(angle) * spawnDistance;
+				this->swordsmen.back().y = playerPosition.y + sin(angle) * spawnDistance;
 
-				this->swordsmanCount++;
 				this->swordsmanSpawnTimer -= this->swordsmanSpawnRate;
 			} else {
 				this->swordsmanSpawnTimer = 0;
@@ -77,14 +72,13 @@ private:
 	}
 
 	void debugSpawnAllSwordsmen(Vector2 playerPosition) {
-		while (this->swordsmanCount < this->maxSwordsmanCount) {
-			this->swordsmen.at(this->swordsmanCount) = EnemySwordsman{};
+		while (this->swordsmen.size() < this->maxSwordsmanCount) {
+			this->swordsmen.push_back(EnemySwordsman{});
 			std::uniform_real_distribution<double> angleDistribution(0.0, 2.0 * std::numbers::pi);
 			double angle = angleDistribution(this->spawnRand);
 			float spawnDistance = ((std::sqrt(this->screenWidth * this->screenWidth + this->screenHeight * this->screenHeight) / 2) / this->camera.zoom) + 64; // add some padding to prevent popin
-			this->swordsmen.at(this->swordsmanCount).x = playerPosition.x + cos(angle) * spawnDistance;
-			this->swordsmen.at(this->swordsmanCount).y = playerPosition.y + sin(angle) * spawnDistance;
-			this->swordsmanCount++;
+			this->swordsmen.back().x = playerPosition.x + cos(angle) * spawnDistance;
+			this->swordsmen.back().y = playerPosition.y + sin(angle) * spawnDistance;
 		}
 	}
 
@@ -123,8 +117,7 @@ public:
 		// skeleton swordsmen
 		this->swordsmanSprite = LoadTexture(this->swordsmanSpritePath.c_str());
 		// we have to allocate all our dudes up front so there's no vector resizing happening during gameplay.
-		this->swordsmen.resize(this->maxSwordsmanCount);
-		this->swordsmanCount = 0;
+		this->swordsmen.reserve(this->maxSwordsmanCount);
 		this->swordsmanSpawnRate = 0.01f;
 		this->swordsmanSpawnTimer = 0.0;
 
@@ -147,7 +140,7 @@ public:
 			int closestCandidate = -1;
 			float closestDistance = std::numeric_limits<float>::infinity();
 
-			for (int i = 0; i < this->swordsmanCount; ++i) {
+			for (int i = 0; i < this->swordsmen.size(); ++i) {
 				float dx = this->swordsmen[i].x - this->player.position().x;
 				float dy = this->swordsmen[i].y - this->player.position().y;
 				float distance = dx * dx + dy * dy; // technically it's the square root but the result works anyway.
@@ -177,18 +170,18 @@ public:
 		// we have to decide: is this performance good enough for the 60 FPS target and the target CPU, or do we have to switch to a spatial hashing algorithm?
 		// that might depend on projectile collision, so the next step is to get weapons working
 		// check player collide
-		for (int i = 0; i < this->swordsmanCount; ++i) {
+		for (int i = 0; i < this->swordsmen.size(); ++i) {
 			float dx = this->swordsmen[i].x - this->player.position().x;
 			float dy = this->swordsmen[i].y - this->player.position().y;
 			float radii = this->swordsmen[i].collisionRadius + this->player.collRadius();
 			if (dx * dx + dy * dy < radii * radii) {
 				//std::cout << "collision detected: player/enemy" << std::endl;
-				this->collisionCount += 1;
+				this->player.damage(0);
 			}
 		}
 
 		// the naive collision check (enemy-to-bullet)
-		for (int i = 0; i < this->swordsmanCount; ++i) {
+		for (int i = 0; i < this->swordsmen.size(); ++i) {
 			for (int j = 0; j < this->playerBullets.size(); ++j) {
 				float dx = this->swordsmen[i].x - this->playerBullets[j].x;
 				float dy = this->swordsmen[i].y - this->playerBullets[j].y;
@@ -203,14 +196,17 @@ public:
 		// spawning enemies
 		this->spawnSwordsman(GetFrameTime(), this->player.position());
 		// updating
-		for (int i = 0; i < this->swordsmanCount; ++i) {
-			this->swordsmen[i].update(GetFrameTime(), this->player.position());
+		if (this->swordsmen.size() != 0) {
+			for (int i = 0; i < this->swordsmen.size(); ++i) {
+				this->swordsmen[i].update(GetFrameTime(), this->player.position());
+			}
 		}
+		
 		// removal pass. go backwards
-		for (int i = this->swordsmanCount; i > -1; --i) {
-			if (!this->swordsmen[i].alive) {
-				this->swordsmen[i] = this->swordsmen[this->swordsmanCount - 1]; // copy the last live enemy to this slot
-				this->swordsmanCount--;
+		for (int i = this->swordsmen.size() - 1; i > -1; --i) {
+			if (!this->swordsmen.at(i).alive) {
+				this->swordsmen.at(i) = this->swordsmen.back(); // copy the last live enemy to this slot
+				this->swordsmen.pop_back();
 			}
 		}
 
@@ -243,7 +239,7 @@ public:
 		}
 
 		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
-		for (int i = 0; i < this->swordsmanCount; ++i) {
+		for (int i = 0; i < this->swordsmen.size(); ++i) {
 			DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
 			//DrawCircle(this->swordsmen[i].x, this->swordsmen[i].y, this->swordsmen[i].collisionRadius, RED);
 		}
@@ -268,7 +264,7 @@ public:
 		DrawText(cameraZoom.c_str(), 8, 50, 16, WHITE);
 
 		DrawText("swordsmen", 8, 236, 24, WHITE);
-		DrawText(std::to_string(this->swordsmanCount).c_str(), 8, 256, 24, WHITE);
+		DrawText(std::to_string(this->swordsmen.size()).c_str(), 8, 256, 24, WHITE);
 
 		DrawText("player", 8, 300, 24, WHITE);
 		DrawText((this->player.currentStateStr()).c_str(), 8, 320, 24, WHITE);

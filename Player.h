@@ -85,6 +85,10 @@ public:
 		}
 	}
 
+	void damage(int amount = 0) {
+		this->health -= amount;
+	}
+
 	void update(float deltaTime = GetFrameTime()) {
 		if (IsKeyDown(KEY_W)) {
 			this->y -= this->moveSpeed * deltaTime;

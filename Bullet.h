@@ -9,7 +9,7 @@ struct Bullet {
 
 	float x, y = 0;
 	float collisionRadius = 16.0f;
-	float moveSpeed = 240.0f;
+	float moveSpeed = 480.0f;
 
 	float lifetime = 0.0f;
 	float maxLifetime = 10.0f;
