@@ -38,5 +38,8 @@
     <ClInclude Include="Bullet.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="CollisionGrid.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
