@@ -19,6 +19,9 @@
 // 5. index references to enemies to be collided are placed onto the shelf. the slot is a SECTION INDEX to the shelf.
 // 6. as the slot stores its start, enemy count, and cursor, it can know where on the shelf its enemies are and where they end (via start index + enemy count)
 
+// conceptually what we were going for was a list-of-lists where the list of slots would contain lists of enemies
+// but for performance reasons the two flat arrays one indexing another is better. maybe. I don't know because I didn't test two versions
+
 struct CollisionGridSlot {
 	std::uint32_t enemyCount = 0;
 	std::uint32_t start = 0;
@@ -60,7 +63,7 @@ private:
 
 public:
 	// max enemies is 70000 as of right now but we're gonna add 30k more
-	CollisionGrid(float spacing = 48.0f, std::uint32_t maxEnemies = 100000u) {
+	CollisionGrid(float spacing = 48.0f, std::uint32_t maxEnemies = 70000u) {
 		this->spacing = spacing;
 		this->tableSize = maxEnemies * 2;
 		this->slots.resize(tableSize);
@@ -117,68 +120,3 @@ public:
 		return this->collisionCandidates;
 	};
 };
-
-// the code for this class is stolen from:
-// https://github.com/matthias-research/pages/blob/master/tenMinutePhysics/11-hashing.html
-//class CollisionHash {
-//private:
-//	float spacing;
-//	std::uint32_t tableSize;
-//	std::vector<std::uint32_t> slotEnemyCount;
-//	std::vector<std::uint32_t> slotStart;
-//	std::vector<std::uint32_t> slotEnemyIDs;
-//	std::vector<std::uint32_t> cursor;
-//public:
-//	CollisionHash(float spacing, int maxObjects) {
-//		this->spacing = spacing;
-//		this->tableSize = maxObjects * 2;
-//		this->slotEnemyCount.reserve(this->tableSize);
-//		this->slotStart.reserve(this->tableSize + 1);
-//		this->slotEnemyIDs.reserve(maxObjects + 1);
-//	};
-//
-//
-//	int toCellCoordinate(float coord) {
-//		return std::floor(coord / this->spacing);
-//	};
-//
-//	uint32_t cellToSlot(int x, int y) {
-//		std::uint32_t hash = (static_cast<std::uint32_t>(x) * 92837111u) ^ 
-//			(static_cast<std::uint32_t>(y) * 689287499u); // in the original code example, this is called a "fantasy function". I don't know what that means I like to imagine it has a cool suit of armor and a big greatsword and lots of potions
-//		return hash % this->tableSize;
-//	};
-//
-//	std::uint32_t positionToSlot(float x, float y) {
-//		return this->cellToSlot(
-//			this->toCellCoordinate(x),
-//			this->toCellCoordinate(y)
-//		);
-//	};
-//
-//	// this should be called every frame so the collision hash is always valid. in other words, could be named "update()" too.
-//	void create(const std::vector<EnemySwordsman>& enemies) {
-//		// step zero. make sure this is cleared every update
-//		std::fill(this->slotEnemyCount.begin(), this->slotEnemyCount.end(), 0);
-//
-//		// step one. count the enemies in each slot (cell).
-//		for (int i = 0; i < enemies.size(); i++) {
-//			const auto slot = this->positionToSlot(enemies[i].x, enemies[i].y); // you can tell this is when I started getting lazy and throwing auto around everywhere
-//			this->slotEnemyCount[slot]++; // there's another enemy in this slot so increment it.
-//		}
-//
-//		// step two. determine the start index of each cell.
-//		for (int i = 0; i < this->slotStart.size(); i++) {
-//			this->slotStart[i] = i;
-//			this->slotEnemyCount[i]++;
-//		}
-//
-//		// step 3. copy slotstart into cursor
-//		for (int i = 0; i < enemies.size(); i++) {
-//			const auto slot = this->positionToSlot(enemies[i].x, enemies[i].y);
-//			this->slotEnemyIDs[cursor[slot]] = i;
-//			this->cursor[slot]++;
-//		}
-//	};
-//
-//	void query() {};
-//};

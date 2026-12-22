@@ -33,6 +33,11 @@ struct EnemySwordsman {
 		this->defeatDirection.y = direction.y;
 	};
 
+	// to do: still need to implement TakingDamage for immunity after hit (prevent 1 bullet striking multiple times)
+	void applyDamage(int amount) {
+		this->health -= amount;
+	}
+
 	void update(float deltaTime, Vector2 playerPosition) {
 		if (this->state == EnemyState::Moving) {
 			// move to player

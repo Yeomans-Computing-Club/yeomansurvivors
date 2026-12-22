@@ -4,6 +4,7 @@
 #include "Player.h"
 #include "Enemies.h"
 #include "Bullet.h"
+#include "CollisionGrid.h"
 #include <string>
 #include <vector>
 #include <random>
@@ -35,6 +36,9 @@ private:
 	std::string bulletPath = (static_cast<std::string>(Globals::artPath) + "gem.png"); // reuse the xp gem for bullets
 	std::vector<Bullet> playerBullets;
 	static constexpr int playerMaxBulletCount = 500;
+
+	// collision
+	CollisionGrid collisionGrid;
 
 	// enemy stuff
 	std::mt19937 spawnRand;
@@ -82,6 +86,14 @@ private:
 		}
 	}
 
+	void debugSpawnBullets(int amount) {
+		for (int i = 0; i < amount; ++i) {
+		Bullet b = {};
+		b.fire(this->player.position(), Vector2(1, 0));
+		this->playerBullets.push_back(b);
+		}
+	}
+
 public:
 	GameScene() {
 		this->screenWidth = GetScreenWidth();
@@ -111,6 +123,9 @@ public:
 		this->bulletSprite = LoadTexture(this->bulletPath.c_str());
 		this->playerBullets.reserve(this->playerMaxBulletCount);
 
+		// collision
+		this->collisionGrid = CollisionGrid();
+
 		// enemy stuff
 		this->spawnRand.seed(1649); // benchmark runs use a fixed seed so enemy spawns are consistent. For "real" gameplay use deltatime
 
@@ -123,6 +138,7 @@ public:
 
 		// for performance testing
 		//this->debugSpawnAllSwordsmen(this->player.position());
+		//this->debugSpawnBullets(1000);
 	};
 
 	void update() {
@@ -167,9 +183,6 @@ public:
 		std::erase_if(this->playerBullets, [](const Bullet &b) { return !b.alive; });
 
 		// the naive collision check (player-to-enemy)
-		// we have to decide: is this performance good enough for the 60 FPS target and the target CPU, or do we have to switch to a spatial hashing algorithm?
-		// that might depend on projectile collision, so the next step is to get weapons working
-		// check player collide
 		for (int i = 0; i < this->swordsmen.size(); ++i) {
 			float dx = this->swordsmen[i].x - this->player.position().x;
 			float dy = this->swordsmen[i].y - this->player.position().y;
@@ -183,15 +196,34 @@ public:
 		}
 
 		// the naive collision check (enemy-to-bullet)
-		for (int i = 0; i < this->swordsmen.size(); ++i) {
-			for (int j = 0; j < this->playerBullets.size(); ++j) {
-				float dx = this->swordsmen[i].x - this->playerBullets[j].x;
-				float dy = this->swordsmen[i].y - this->playerBullets[j].y;
-				float radii = this->swordsmen[i].collisionRadius + this->playerBullets[j].collisionRadius;
-				if (dx * dx + dy * dy < radii * radii) {
-					// piercing bullets, so the bullet keeps going. we only update the enemy state.
-					this->swordsmen[i].health -= this->playerBullets[j].damage;
-					this->swordsmen[i].setDefeatDirection(this->playerBullets[j].direction);
+		//for (int i = 0; i < this->swordsmen.size(); ++i) {
+		//	for (int j = 0; j < this->playerBullets.size(); ++j) {
+		//		float dx = this->swordsmen[i].x - this->playerBullets[j].x;
+		//		float dy = this->swordsmen[i].y - this->playerBullets[j].y;
+		//		float radii = this->swordsmen[i].collisionRadius + this->playerBullets[j].collisionRadius;
+		//		if (dx * dx + dy * dy < radii * radii) {
+		//			// piercing bullets, so the bullet keeps going. we only update the enemy state.
+		//			this->swordsmen[i].health -= this->playerBullets[j].damage;
+		//			this->swordsmen[i].setDefeatDirection(this->playerBullets[j].direction);
+		//		}
+		//	}
+		//}
+
+		// bullet-to-enemy check via the collision grid.
+		this->collisionGrid.update(this->swordsmen); // rebuild the grid first before querying.
+		for (int i = 0; i < this->playerBullets.size(); ++i) {
+			const std::vector<uint32_t>& collisionCandidates = this->collisionGrid.query(Vector2{this->playerBullets[i].x, this->playerBullets[i].y});
+			for (int j = 0; j < collisionCandidates.size(); ++j) {
+				auto& candidate = collisionCandidates[j];
+				if (this->swordsmen[candidate].state != EnemyState::TakingDamage && this->swordsmen[candidate].state != EnemyState::Defeated) {
+					float dx = this->swordsmen[candidate].x - this->playerBullets[i].x;
+					float dy = this->swordsmen[candidate].y - this->playerBullets[i].y;
+					float radii = this->swordsmen[candidate].collisionRadius + this->playerBullets[i].collisionRadius;
+					if (dx * dx + dy * dy < radii * radii) {
+						// piercing bullets, so the bullet keeps going. we only update enemy state.
+						this->swordsmen[candidate].applyDamage(this->playerBullets[i].damage);
+						this->swordsmen[candidate].setDefeatDirection(this->playerBullets[i].direction);
+					}
 				}
 			}
 		}
