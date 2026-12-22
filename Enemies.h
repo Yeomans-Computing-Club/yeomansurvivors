@@ -13,15 +13,15 @@ enum class EnemyState {
 struct EnemySwordsman {
 	float spriteOffset = 16; // 32 px sprite so offset it by 16
 
-	float x, y = 0;
-	float collisionRadius = 12.0f;
+	float x = 0, y = 0;
+	float collisionRadius = 12.0f; // could be constexpr
 	int health = 1;
-	int maxHealth = 1;
-	float moveSpeed = 16.0f;
+	int maxHealth = 1; // could be constexpr
+	float moveSpeed = 16.0f; // make static inline later
 
 	float timeSinceDefeated = 0.0f;
 	float timeUntilShouldRemove = 0.07f; // put enemy in a dying animation but don't set alive false until after this duration
-	float defeatSpeed = 500.0f;
+	float defeatSpeed = 500.0f; // could be constexpr
 	Vector2 defeatDirection = { 0.0, 0.0 }; // when in the DEFEATED state, push the enemy this way
 	bool alive = true;
 
@@ -63,11 +63,11 @@ struct EnemySwordsman {
 struct EnemyWizard {
 	float spriteOffset = 16;
 
-	float x, y = 0;
+	float x = 0, y = 0;
 	float collisionRadius = 12.0f;
 	int health = 1;
 	int maxHealth = 1;
-	float moveSpeed = 5.0f;
+	float moveSpeed = 5.0f; // make this static inline later
 
 	bool alive = true;
 
@@ -87,11 +87,12 @@ struct EnemyWizard {
 struct EnemyHeavy {
 	float spriteOffset = 32.0f; // he's 64 px
 
-	float x, y = 0;
-	float collisionRadius = 48.0f; // he's got a big sword so he should have reach
+	float x = 0, y = 0;
+	float collisionRadius = 24.0f;
+	float attackRadius = 48.0f; // he's got a big sword so he should have reach
 	int health = 500;
 	int maxHealth = 500;
-	float moveSpeed = 10.0f;
+	float moveSpeed = 10.0f; // make this static inline later
 
 	bool alive = true;
 

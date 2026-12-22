@@ -40,6 +40,8 @@ public:
 		this->sprite = LoadTexture(this->spritePath.c_str());
 		this->spriteOffset = 16.0f;
 
+		this->state = PlayerState::StandingStill;
+
 		this->x = 0.0f;
 		this->y = 0.0f;
 		this->collisionRadius = 8.0f;
