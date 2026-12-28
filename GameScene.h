@@ -88,6 +88,49 @@ private:
 		}
 	}
 
+	template <typename T>
+	void updateEnemies(std::vector<T>& enemies) {
+		// updating
+		if (enemies.size() != 0) {
+			for (int i = 0; i < enemies.size(); ++i) {
+				enemies[i].update(GetFrameTime(), this->player.position());
+			}
+		}
+	}
+
+	// the removal pass. start at the end and go backwards.
+	template <typename T>
+	void removeDeadEnemies(std::vector<T>& enemies) {
+		for (int i = enemies.size() - 1; i > -1; --i) {
+			if (!enemies.at(i).alive) {
+				enemies.at(i) = enemies.back(); // copy the last live enemy to this slot
+				enemies.pop_back();
+			}
+		}
+	}
+
+	template <typename T>
+	void checkBulletCollision(std::vector<T>& enemies, CollisionGrid& enemyCollisionGrid, std::vector<Bullet>& playerBullets) {
+		for (int i = 0; i < playerBullets.size(); ++i) {
+			const std::vector<uint32_t>& collisionCandidates = enemyCollisionGrid.query(Vector2{ playerBullets[i].x, playerBullets[i].y });
+			for (int j = 0; j < collisionCandidates.size(); ++j) {
+				auto& candidate = collisionCandidates[j];
+				if (enemies[candidate].state != EnemyState::TakingDamage && enemies[candidate].state != EnemyState::Defeated) {
+					float dx = enemies[candidate].x - playerBullets[i].x;
+					float dy = enemies[candidate].y - playerBullets[i].y;
+					float radii = enemies[candidate].collisionRadius + playerBullets[i].collisionRadius;
+					if (dx * dx + dy * dy < radii * radii) {
+						// piercing bullets, so the bullet keeps going. we only update enemy state.
+						// it might be proper to move the damage application to another method implying a collision was detected and an action taken.
+						// or name it checkBulletCollisionAndApplyDamage if you're LAME
+						enemies[candidate].applyDamage(playerBullets[i].damage);
+						enemies[candidate].setDefeatDirection(playerBullets[i].direction);
+					}
+				}
+			}
+		}
+	}
+
 	void debugSpawnAllSwordsmen(Vector2 playerPosition) {
 		while (this->swordsmen.size() < this->maxSwordsmanCount) {
 			this->swordsmen.push_back(EnemySwordsman{});
@@ -230,45 +273,24 @@ public:
 
 		// bullet-to-enemy check via the collision grid.
 		this->collisionGridSwordsmen.update(this->swordsmen); // rebuild the grid first before querying.
-		for (int i = 0; i < this->playerBullets.size(); ++i) {
-			const std::vector<uint32_t>& collisionCandidates = this->collisionGridSwordsmen.query(Vector2{this->playerBullets[i].x, this->playerBullets[i].y});
-			for (int j = 0; j < collisionCandidates.size(); ++j) {
-				auto& candidate = collisionCandidates[j];
-				if (this->swordsmen[candidate].state != EnemyState::TakingDamage && this->swordsmen[candidate].state != EnemyState::Defeated) {
-					float dx = this->swordsmen[candidate].x - this->playerBullets[i].x;
-					float dy = this->swordsmen[candidate].y - this->playerBullets[i].y;
-					float radii = this->swordsmen[candidate].collisionRadius + this->playerBullets[i].collisionRadius;
-					if (dx * dx + dy * dy < radii * radii) {
-						// piercing bullets, so the bullet keeps going. we only update enemy state.
-						this->swordsmen[candidate].applyDamage(this->playerBullets[i].damage);
-						this->swordsmen[candidate].setDefeatDirection(this->playerBullets[i].direction);
-					}
-				}
-			}
-		}
+		this->collisionGridHeavies.update(this->heavies);
+
+		this->checkBulletCollision(this->swordsmen, this->collisionGridSwordsmen, this->playerBullets);
+		this->checkBulletCollision(this->heavies, this->collisionGridHeavies, this->playerBullets);
 
 		// spawning enemies
-		// spawn swordsmen
 		this->spawnEnemy(GetFrameTime(), this->player.position(), this->swordsmen, this->maxSwordsmanCount, this->swordsmanSpawnTimer, this->swordsmanSpawnRate);
-		// updating
-		if (this->swordsmen.size() != 0) {
-			for (int i = 0; i < this->swordsmen.size(); ++i) {
-				this->swordsmen[i].update(GetFrameTime(), this->player.position());
-			}
-		}
-
+		this->spawnEnemy(GetFrameTime(), this->player.position(), this->heavies, this->maxHeavyCount, this->heavySpawnTimer, this->heavySpawnRate);
+		
 		// spawn wizards
 		// to do
 
-		// spawn heavies
+		this->updateEnemies(this->swordsmen);
+		this->updateEnemies(this->heavies);
 		
-		// removal pass. go backwards
-		for (int i = this->swordsmen.size() - 1; i > -1; --i) {
-			if (!this->swordsmen.at(i).alive) {
-				this->swordsmen.at(i) = this->swordsmen.back(); // copy the last live enemy to this slot
-				this->swordsmen.pop_back();
-			}
-		}
+		// removal pass
+		this->removeDeadEnemies(this->swordsmen);
+		this->removeDeadEnemies(this->heavies);
 
 		// camera updating.
 		this->camera.zoom = expf(logf(this->camera.zoom) + ((float)GetMouseWheelMove() * 0.1f));
@@ -298,7 +320,7 @@ public:
 			DrawTexture(this->bulletSprite, this->playerBullets[i].x, this->playerBullets[i].y, DARKGRAY);
 		}
 
-		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
+		int swordsmanOffset = 16; // fix this so its a static constexpr please
 		for (int i = 0; i < this->swordsmen.size(); ++i) {
 			if (this->swordsmen[i].state == EnemyState::Defeated || this->swordsmen[i].state == EnemyState::TakingDamage) {
 				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, RED);
@@ -306,6 +328,16 @@ public:
 				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);
 			}
 			//DrawCircle(this->swordsmen[i].x, this->swordsmen[i].y, this->swordsmen[i].collisionRadius, RED);
+		}
+
+		// ya the drawing is duplicated too, fix this if I get a chance
+		int heavyOffset = EnemyHeavy::spriteOffset; // 64px
+		for (int i = 0; i < this->heavies.size(); ++i) {
+			if (this->heavies[i].state == EnemyState::Defeated || this->heavies[i].state == EnemyState::TakingDamage) {
+				DrawTexture(this->heavySprite, this->heavies[i].x - heavyOffset, this->heavies[i].y - heavyOffset, RED);
+			} else {
+				DrawTexture(this->heavySprite, this->heavies[i].x - heavyOffset, this->heavies[i].y - heavyOffset, WHITE);
+			}
 		}
 
 		EndMode2D();

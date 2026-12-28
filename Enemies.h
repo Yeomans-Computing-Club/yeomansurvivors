@@ -133,18 +133,18 @@ struct EnemyWizard {
 };
 
 struct EnemyHeavy {
-	float spriteOffset = 32.0f; // he's 64 px
+	static constexpr float spriteOffset = 32.0f; // he's 64 px
 
 	float x = 0.0f, y = 0.0f;
 	float collisionRadius = 24.0f;
 	float attackRadius = 48.0f; // he's got a big sword so he should have reach
-	int health = 500;
-	int maxHealth = 500;
+	int health = 1000;
+	int maxHealth = 1000;
 	float moveSpeed = 10.0f; // make this static inline later
 	//float lungeSpeed = 30.0f; // for later: he can sprint toward the player when close enough.
 
 	float timeSinceTookDamage = 0.0f;
-	float timeUntilDamageInvulnEnd = 1.0f; // he should be tankier, so his invulnerability window is longer
+	float timeUntilDamageInvulnEnd = 0.25f;
 
 	float timeSinceDefeated = 0.0f;
 	float timeUntilShouldRemove = 0.07f;
