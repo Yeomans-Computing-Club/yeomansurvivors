@@ -33,7 +33,7 @@ public:
 
 		this->titleWidth = MeasureText(this->title, this->titleSize);
 		this->startGameWidth = MeasureText(this->startGame, this->startGameSize);
-		this->quitGameWidth = MeasureText(this->quitGame, this->quitGameWidth);
+		this->quitGameWidth = MeasureText(this->quitGame, this->quitGameSize);
 
 		this->startBounds = { static_cast<float>(this->middleX - this->startGameWidth / 2), static_cast<float>(this->middleY - (this->screenHeight / 4 - 120)), static_cast<float>(this->startGameWidth), 20.0 };
 		this->quitBounds = { static_cast<float>(this->middleX - this->quitGameWidth / 2), static_cast<float>(this->middleY - (this->screenHeight / 4 - 180)), static_cast<float>(this->quitGameWidth), 20.0 };
