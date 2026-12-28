@@ -44,7 +44,8 @@ private:
 	CollisionGrid collisionGridHeavies = CollisionGrid(48.0f, 10000);
 
 	// enemy stuff
-	std::mt19937 spawnRand;
+	std::mt19937 spawnRand; // spawn seed
+
 	// swordsman enemies
 	std::vector<EnemySwordsman> swordsmen;
 	Texture2D swordsmanSprite;
@@ -53,26 +54,35 @@ private:
 	float swordsmanSpawnRate; // increase the spawn rate as the clock increases.
 	float swordsmanSpawnTimer;
 
-	void spawnSwordsman(float deltaTime, Vector2 playerPosition) {
-		this->swordsmanSpawnTimer += deltaTime;
+	// heavies
+	std::vector<EnemyHeavy> heavies;
+	Texture2D heavySprite;
+	std::string heavySpritePath = (static_cast<std::string>(Globals::artPath) + "baddie3.png");
+	static constexpr int maxHeavyCount = 10000;
+	float heavySpawnRate;
+	float heavySpawnTimer;
+
+	template <typename T>
+	void spawnEnemy(const float deltaTime, const Vector2 playerPosition, std::vector<T>& enemies, const int maxEnemyCount, float& enemySpawnTimer, float& enemySpawnRate) {
+		enemySpawnTimer += deltaTime;
 		// loop instead of if. with an if, it's only possible to spawn once per frame due to the timer reset.
-		while (this->swordsmanSpawnTimer >= this->swordsmanSpawnRate) {
-			if (this->swordsmen.size() < this->maxSwordsmanCount) {
+		while (enemySpawnTimer >= enemySpawnRate) {
+			if (enemies.size() < maxEnemyCount) {
 				// make sure we have a fresh entity here and aren't reusing one.
-				this->swordsmen.push_back(EnemySwordsman{});
-				// determine spawn coordinate. no i have no idea what any of this math is.
+				enemies.push_back(T{});
+				// determine spawn coordinate.
 				std::uniform_real_distribution<double> angleDistribution(0.0, 2.0 * std::numbers::pi);
 				double angle = angleDistribution(this->spawnRand);
 				float spawnDistance = ((std::sqrt(this->screenWidth * this->screenWidth + this->screenHeight * this->screenHeight) / 2) / this->camera.zoom) + 64; // add some padding to prevent popin
 				//std::uniform_real_distribution<float> spawnDistanceSpreadRandom(0.0, 100.0); // add some spread to humanize the positions a bit
 				//float spawnDistanceSpread = spawnDistanceSpreadRandom(this->spawnRand);
 
-				this->swordsmen.back().x = playerPosition.x + cos(angle) * spawnDistance;
-				this->swordsmen.back().y = playerPosition.y + sin(angle) * spawnDistance;
+				enemies.back().x = playerPosition.x + cos(angle) * spawnDistance;
+				enemies.back().y = playerPosition.y + sin(angle) * spawnDistance;
 
-				this->swordsmanSpawnTimer -= this->swordsmanSpawnRate;
+				enemySpawnTimer -= enemySpawnRate;
 			} else {
-				this->swordsmanSpawnTimer = 0;
+				enemySpawnTimer = 0;
 				break;
 			}
 		}
@@ -134,9 +144,18 @@ public:
 		// we have to allocate all our dudes up front so there's no vector resizing happening during gameplay.
 		this->swordsmen.reserve(this->maxSwordsmanCount);
 		this->swordsmanSpawnRate = 0.01f;
-		this->swordsmanSpawnTimer = 0.0;
+		this->swordsmanSpawnTimer = 0.0f;
 
-		// for performance testing
+		// skeleton wizards
+		// to do
+
+		// skeleton heavies
+		this->heavySprite = LoadTexture(this->heavySpritePath.c_str());
+		this->heavies.reserve(this->maxHeavyCount);
+		this->heavySpawnRate = 0.1f;
+		this->heavySpawnTimer = 0.0f;
+
+		// for performance stress testing
 		//this->debugSpawnAllSwordsmen(this->player.position());
 		//this->debugSpawnBullets(1000);
 	};
@@ -229,13 +248,19 @@ public:
 		}
 
 		// spawning enemies
-		this->spawnSwordsman(GetFrameTime(), this->player.position());
+		// spawn swordsmen
+		this->spawnEnemy(GetFrameTime(), this->player.position(), this->swordsmen, this->maxSwordsmanCount, this->swordsmanSpawnTimer, this->swordsmanSpawnRate);
 		// updating
 		if (this->swordsmen.size() != 0) {
 			for (int i = 0; i < this->swordsmen.size(); ++i) {
 				this->swordsmen[i].update(GetFrameTime(), this->player.position());
 			}
 		}
+
+		// spawn wizards
+		// to do
+
+		// spawn heavies
 		
 		// removal pass. go backwards
 		for (int i = this->swordsmen.size() - 1; i > -1; --i) {
