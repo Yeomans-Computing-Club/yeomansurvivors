@@ -275,7 +275,7 @@ public:
 
 		int swordsmanOffset = 16; // it's defined on the type but it's easier to just do this!
 		for (int i = 0; i < this->swordsmen.size(); ++i) {
-			if (this->swordsmen[i].state == EnemyState::Defeated) {
+			if (this->swordsmen[i].state == EnemyState::Defeated || this->swordsmen[i].state == EnemyState::TakingDamage) {
 				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, RED);
 			} else {
 				DrawTexture(this->swordsmanSprite, this->swordsmen[i].x - swordsmanOffset, this->swordsmen[i].y - swordsmanOffset, WHITE);

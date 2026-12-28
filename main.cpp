@@ -9,10 +9,13 @@
 #define DESIRED_HEIGHT 1440
 
 // to do: 
-// - refactor the enemy vector in GameScene. it should use reserve() not resize() and use size() instead of a separate counter
+// - the two other enemy types
 // - picking up XP gems and levelling up
-// we still need the enemy spawning rate to ramp up over time
-// assets still needed: skeleton mage green fireball
+// - player weapon changes to new fire mode on level up
+// - we still need the enemy spawning rate to ramp up over time (game intensity)
+// - camera starts zoomed in and zooms out as intensity increases.
+// assets still needed:
+// - skeleton mage green fireball
 
 int main() {
 	InitWindow(320, 240, "Yeoman Survivors"); // 0, 0 doesn't work. create a working window first then resize it when it's known ready and valid
