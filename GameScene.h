@@ -368,6 +368,9 @@ public:
 		DrawText("active bullets", 8, 360, 24, WHITE);
 		DrawText(std::to_string(this->playerBullets.size()).c_str(), 8, 380, 24, WHITE);
 
+		DrawText("heavies", 8, 424, 24, WHITE);
+		DrawText(std::to_string(this->heavies.size()).c_str(), 8, 444, 24, WHITE);
+
 		if (this->camera.zoom <= 0.2) {
 			DrawText("(You)", (this->screenWidth / 2) - (MeasureText("(You)", 20) / 2), (this->screenHeight / 2) - 32, 20, RED);
 		}
