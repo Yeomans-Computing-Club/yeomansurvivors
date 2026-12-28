@@ -62,8 +62,9 @@ private:
 	}
 
 public:
-	// max enemies is 70000 as of right now but we're gonna add 30k more
-	CollisionGrid(float spacing = 48.0f, std::uint32_t maxEnemies = 70000u) {
+	// maxEnemies: 70,000 swordsmen, 20,000 wizards, 10,000 heavies. pass in from initialization
+	// spacing should be 48.0f, but the compiler is complaining if I try to make it default so pass it in from GameScene
+	CollisionGrid(float spacing, std::uint32_t maxEnemies) {
 		this->spacing = spacing;
 		this->tableSize = maxEnemies * 2;
 		this->slots.resize(tableSize);
@@ -73,7 +74,8 @@ public:
 	}
 
 	// call every frame to update the collision grid, before querying for any collisions.
-	void update(const std::vector<EnemySwordsman>& enemies) {
+	template <typename T>
+	void update(const std::vector<T>& enemies) {
 		// step zero: clear the slots
 		for (auto i = 0u; i < this->slots.size(); ++i) {
 			this->slots[i] = CollisionGridSlot{};

@@ -24,7 +24,7 @@ struct EnemySwordsman {
 	float timeUntilDamageInvulnEnd = 0.25f; // Give the enemy temporary invulnerability so a projectile doesn't damage it every frame
 
 	float timeSinceDefeated = 0.0f;
-	float timeUntilShouldRemove = 0.07f; // put enemy in a dying animation but don't set alive false until after this duration
+	float timeUntilShouldRemove = 0.03f; // put enemy in a dying animation but don't set alive false until after this duration
 
 	float defeatSpeed = 500.0f; // could be constexpr
 	Vector2 defeatDirection = { 0.0, 0.0 }; // when in the DEFEATED state, push the enemy this way

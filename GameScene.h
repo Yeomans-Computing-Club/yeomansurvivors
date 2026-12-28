@@ -37,8 +37,11 @@ private:
 	std::vector<Bullet> playerBullets;
 	static constexpr int playerMaxBulletCount = 500;
 
-	// collision
-	CollisionGrid collisionGrid;
+	// collision. one grid per type.
+	// no default constructor so we have to do this here.
+	CollisionGrid collisionGridSwordsmen = CollisionGrid(48.0f, 70000);
+	CollisionGrid collisionGridWizards = CollisionGrid(48.0f, 20000);
+	CollisionGrid collisionGridHeavies = CollisionGrid(48.0f, 10000);
 
 	// enemy stuff
 	std::mt19937 spawnRand;
@@ -122,9 +125,6 @@ public:
 		this->player = Player();
 		this->bulletSprite = LoadTexture(this->bulletPath.c_str());
 		this->playerBullets.reserve(this->playerMaxBulletCount);
-
-		// collision
-		this->collisionGrid = CollisionGrid();
 
 		// enemy stuff
 		this->spawnRand.seed(1649); // benchmark runs use a fixed seed so enemy spawns are consistent. For "real" gameplay use deltatime
@@ -210,9 +210,9 @@ public:
 		//}
 
 		// bullet-to-enemy check via the collision grid.
-		this->collisionGrid.update(this->swordsmen); // rebuild the grid first before querying.
+		this->collisionGridSwordsmen.update(this->swordsmen); // rebuild the grid first before querying.
 		for (int i = 0; i < this->playerBullets.size(); ++i) {
-			const std::vector<uint32_t>& collisionCandidates = this->collisionGrid.query(Vector2{this->playerBullets[i].x, this->playerBullets[i].y});
+			const std::vector<uint32_t>& collisionCandidates = this->collisionGridSwordsmen.query(Vector2{this->playerBullets[i].x, this->playerBullets[i].y});
 			for (int j = 0; j < collisionCandidates.size(); ++j) {
 				auto& candidate = collisionCandidates[j];
 				if (this->swordsmen[candidate].state != EnemyState::TakingDamage && this->swordsmen[candidate].state != EnemyState::Defeated) {
